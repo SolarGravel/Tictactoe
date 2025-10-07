@@ -1,74 +1,193 @@
+import pygame
+from tictactoe import TicTacToe
+from pygame import Surface
+
+SCREEN_WIDTH = 500
+SCREEN_HEIGHT = 500
+CROSS_MARGIN = 80
+CROSS_PADDING = 10
+BG_COLOR = (255, 255, 255)
+LINE_COLOR = (100, 100, 100)
+X_COLOR = (255, 255, 0)
+O_COLOR = (0, 255, 255)
+SHAPE_WIDTH = 10
+
+
 def main() -> None:
-    current_play: int | str
-    current_turn: str = "X"
-    winner: str = ""
-    board: list[str] = [str(i) for i in range(1, 10)]
+    running = True
+    game: TicTacToe = TicTacToe()
 
-    print("Tik Tac Toe!")
+    pygame.init()
 
-    for _ in range(9):
-        print(get_board(board))
+    screen: Surface = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 
-        current_play = square_input(current_turn)
-        print("\n")
+    screen.fill(BG_COLOR)
 
-        board[current_play - 1] = current_turn
-        current_turn = "O" if current_turn == "X" else "X"
+    while running:
+        running = game_loop(screen, game)
 
-        winner = check_win(board)
-
-        if winner != "":
-            print(get_board(board))
-            print(f"The winner is {winner}!")
-            return
-
-    print("Oh no! This is a tie.")
+    pygame.quit()
 
 
-def square_input(current_turn: str) -> int:
-    while True:
-        current_play = input(f"({current_turn}) Choose a square to play: ")
+def game_loop(screen: Surface, game: TicTacToe) -> bool:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            return False
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            square_idx: int = get_square(event.pos)
+            print(f"Square: {square_idx}")
 
-        if not current_play.isdigit():
-            print("Please type an number for the square.")
+            game.play_turn(square_idx)
 
-        current_play = int(current_play)
+            winning_state: str = game.check_win()
 
-        if current_play <= 0 or current_play > 9:
-            print("\nThis space doesn't exist, try again.")
-        else:
-            break
+            if winning_state != "":
+                pass #TODO Winning states
 
-    return current_play
+    draw_board(screen)
+    draw_pieces(screen, board=game.board)
 
+    pygame.display.flip()
 
-def check_win(board: list[str]) -> str:
-    if (
-        board[0] == board[1] == board[2]
-        or board[0] == board[4] == board[8]
-        or board[0] == board[3] == board[6]
-    ):
-        return board[0]
-    elif board[1] == board[4] == board[7]:
-        return board[1]
-    elif board[2] == board[4] == board[6] or board[2] == board[5] == board[8]:
-        return board[2]
-    elif board[3] == board[4] == board[5]:
-        return board[3]
-    elif board[6] == board[7] == board[8]:
-        return board[6]
-
-    return ""
+    return True
 
 
-def get_board(board) -> str:
-    return (
-        f" {board[0]} | {board[1]} | {board[2]} \n"
-        "-----------\n"
-        f" {board[3]} | {board[4]} | {board[5]}  \n"
-        "-----------\n"
-        f" {board[6]} | {board[7]} | {board[8]} "
+def draw_board(screen: Surface) -> None:
+    pygame.draw.line(
+        surface=screen,
+        color=LINE_COLOR,
+        start_pos=(
+            (SCREEN_HEIGHT + CROSS_MARGIN) / 3,
+            CROSS_MARGIN,
+        ),
+        end_pos=(
+            (SCREEN_HEIGHT + CROSS_MARGIN) / 3,
+            SCREEN_HEIGHT - CROSS_MARGIN,
+        ),
     )
+
+    pygame.draw.line(
+        surface=screen,
+        color=LINE_COLOR,
+        start_pos=(
+            (SCREEN_HEIGHT * 2 - CROSS_MARGIN) / 3,
+            CROSS_MARGIN,
+        ),
+        end_pos=(
+            (SCREEN_HEIGHT * 2 - CROSS_MARGIN) / 3,
+            SCREEN_HEIGHT - CROSS_MARGIN,
+        ),
+    )
+
+    pygame.draw.line(
+        surface=screen,
+        color=LINE_COLOR,
+        start_pos=(
+            CROSS_MARGIN,
+            (SCREEN_WIDTH + CROSS_MARGIN) / 3,
+        ),
+        end_pos=(
+            SCREEN_WIDTH - CROSS_MARGIN,
+            (SCREEN_WIDTH + CROSS_MARGIN) / 3,
+        ),
+    )
+
+    pygame.draw.line(
+        surface=screen,
+        color=LINE_COLOR,
+        start_pos=(
+            CROSS_MARGIN,
+            (SCREEN_WIDTH * 2 - CROSS_MARGIN) / 3,
+        ),
+        end_pos=(
+            SCREEN_WIDTH - CROSS_MARGIN,
+            (SCREEN_WIDTH * 2 - CROSS_MARGIN) / 3,
+        ),
+    )
+
+
+def draw_pieces(screen: Surface, board: list[str]) -> None:
+    for square, piece in enumerate(board, start=0):
+        if piece == "":
+            continue
+
+        position: list[float] | tuple = [0, 0]
+
+        if square in [0, 1, 2]:
+            position[1] = (SCREEN_WIDTH + CROSS_MARGIN * 4) / 6
+        elif square in [3, 4, 5]:
+            position[1] = SCREEN_WIDTH / 2
+        elif square in [6, 7, 8]:
+            position[1] = (SCREEN_WIDTH * 5 - CROSS_MARGIN * 4) / 6
+
+        if square in [0, 3, 6]:
+            position[0] = (SCREEN_HEIGHT + CROSS_MARGIN * 4) / 6
+        elif square in [1, 4, 7]:
+            position[0] = SCREEN_HEIGHT / 2
+        elif square in [2, 5, 8]:
+            position[0] = (SCREEN_HEIGHT * 5 - CROSS_MARGIN * 4) / 6
+
+        match piece:
+            case "O":
+                pygame.draw.circle(
+                    surface=screen,
+                    color=O_COLOR,
+                    center=position,
+                    radius=(
+                        (min(SCREEN_HEIGHT, SCREEN_WIDTH) - CROSS_MARGIN * 2) / 3
+                        - CROSS_PADDING * 2
+                    )
+                    / 2,
+                    width=SHAPE_WIDTH,
+                )
+            case "X":
+                pygame.draw.circle(
+                    surface=screen,
+                    color=X_COLOR,
+                    center=position,
+                    radius=(
+                        (min(SCREEN_HEIGHT, SCREEN_WIDTH) - CROSS_MARGIN * 2) / 3
+                        - CROSS_PADDING * 2
+                    )
+                    / 2,
+                    width=SHAPE_WIDTH,
+                )
+
+
+def get_square(position: tuple[float, float]) -> int:
+    if (
+        position[0] < CROSS_MARGIN
+        or position[0] > SCREEN_WIDTH - CROSS_MARGIN
+        or position[1] < CROSS_MARGIN
+        or position[1] > SCREEN_WIDTH - CROSS_MARGIN
+    ):
+        return -1
+
+    print(f"Clicked at {position}")
+
+    if position[1] < (SCREEN_HEIGHT + CROSS_MARGIN) / 3:
+        if position[0] < (SCREEN_WIDTH + CROSS_MARGIN) / 3:
+            return 0
+        elif position[0] < (SCREEN_WIDTH * 2 - CROSS_MARGIN) / 3:
+            return 1
+        elif position[0] < SCREEN_WIDTH - CROSS_MARGIN:
+            return 2
+    elif position[1] < (SCREEN_WIDTH * 2 - CROSS_MARGIN) / 3:
+        if position[0] < (SCREEN_WIDTH + CROSS_MARGIN) / 3:
+            return 3
+        elif position[0] < (SCREEN_WIDTH * 2 - CROSS_MARGIN) / 3:
+            return 4
+        elif position[0] < SCREEN_WIDTH - CROSS_MARGIN:
+            return 5
+    elif position[1] < SCREEN_WIDTH - CROSS_MARGIN:
+        if position[0] < (SCREEN_WIDTH + CROSS_MARGIN) / 3:
+            return 6
+        elif position[0] < (SCREEN_WIDTH * 2 - CROSS_MARGIN) / 3:
+            return 7
+        elif position[0] < SCREEN_WIDTH - CROSS_MARGIN:
+            return 8
+
+    return -1
 
 
 if __name__ == "__main__":
